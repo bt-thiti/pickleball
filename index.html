@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>นับแต้ม Pickleball คู่</title>
+<meta name="claude:search" content="เครื่องนับแต้ม pickleball ประเภทคู่สำหรับมือใหม่ กดว่าทีมไหนชนะแต่ละลูก แล้วหน้านี้จะบอกแต้มที่ต้องขาน ใครเสิร์ฟจากช่องไหน ใครรับลูก และเวลาที่ต้องเปลี่ยนฝั่ง มีผังสนามสีน้ำเงิน ปุ่มย้อนกลับ และสรุปกติกาการนับแต้มแบบ side-out">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0b1730);--court:#1d4fa3;--deep:#0f2f6b;--ball:#e4ff3a;--a:#ff7a45;--b:#4fe0c4;--ink:light-dark(#0d1a33,#eef3ff);--mute:light-dark(#4b5a75,#a9b6d3);--card:light-dark(#fff,#13234a);--line:light-dark(#d7deea,#25386a);--warn:#ff5a5f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.k{font-family:Kanit,Sarabun,sans-serif;line-height:1.1;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--court);color:#fff;padding:18px 0 22px}
+.top h1{font-size:clamp(26px,5vw,40px)}
+.top p{margin:4px 0 0;color:#d6e2ff}
+.call{display:flex;flex-wrap:wrap;align-items:end;gap:6px 18px;margin-top:14px}
+.big{font-family:Kanit;font-weight:700;font-size:clamp(54px,13vw,92px);line-height:1;color:var(--ball);letter-spacing:.02em}
+.say{font-size:18px}
+.say b{color:var(--ball)}
+.meaning{font-size:14px;color:#d6e2ff;flex-basis:100%}
+svg#court{display:block;width:100%;height:auto;margin-top:14px;border-radius:10px}
+.now{margin-top:12px;background:var(--deep);border-radius:12px;padding:12px 14px}
+.now .k{font-size:18px;color:var(--ball)}
+.now p{margin:4px 0 0}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.win{font-family:Kanit;font-size:19px;font-weight:700;padding:12px;color:#0d1a33;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:76px}
+.win small{font-family:Sarabun;font-weight:600;font-size:14px;opacity:.85}
+.winA{background:var(--a)}.winB{background:var(--b)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ghost{background:rgba(255,255,255,.14);color:#fff}
+.ghost:disabled{opacity:.4;cursor:default}
+@media(max-width:600px){.top p.lead{display:none}.top{padding:12px 0 16px}.call{margin-top:6px}.btns{position:sticky;bottom:8px;z-index:2}.win{min-height:84px;box-shadow:0 6px 18px rgba(0,0,0,.35)}}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>นับแต้ม Pickleball ประเภทคู่</h1>
+  <p class="lead">กดปุ่มของทีมที่ชนะลูกนั้น แล้วหน้านี้จะบอกให้ว่าต้องขานแต้มอะไร ใครเสิร์ฟ และใครยืนตรงไหน</p>
+  <div class="call">
+   <div class="big" id="big">0-0-2</div>
+   <div class="say" id="say"></div>
+   <div class="meaning" id="meaning"></div>
+  </div>
+  <svg id="court" viewBox="0 0 600 320" role="img" aria-label="ผังสนามและตำแหน่งผู้เล่น"></svg>
+  <div class="now" id="now"></div>
+  <div class="btns" id="btns"></div>
+  <div class="tools">
+   <button class="ghost" id="undo">↶ ย้อนกลับ</button>
+   <button class="ghost" id="restart">เริ่มเกมนี้ใหม่</button>
+   <button class="ghost" id="toSetup">ตั้งค่าชื่อ / กติกา</button>
+  </div>
+ </div>
+</header>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(5,12,30,.7);display:none;place-items:center;padding:16px;z-index:9}
+.modal.on{display:grid}
+.box{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;max-width:440px;width:100%}
+.box h2{font-size:26px;margin-bottom:8px}
+.box .ok{background:var(--court);color:#fff;margin-top:12px;width:100%;font-family:Kanit;font-size:18px}
+</style>
+<div class="modal" id="modal"><div class="box"><h2 id="mT"></h2><div id="mB"></div><div id="mX"></div><button class="ok" id="mOk">เข้าใจแล้ว</button></div></div>
+
+<style>
+main section{padding:28px 0;border-bottom:1px solid var(--line)}
+main h2{font-size:clamp(24px,4vw,32px);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);margin:0}
+legend{font-family:Kanit;font-size:18px;padding:0 6px}
+label{display:block;font-size:14px;color:var(--mute);margin-top:8px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.go{background:var(--court);color:#fff;font-family:Kanit;font-size:18px;margin-top:14px;padding:12px 22px}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+</style>
+<main class="wrap">
+<section id="setup">
+ <h2>ตั้งค่าก่อนเริ่มเกม</h2>
+ <div class="grid">
+  <fieldset><legend style="color:var(--a)">● ทีม A</legend>
+   <label for="tA">ชื่อทีม</label><input id="tA" value="ทีม A">
+   <label for="a0">คนที่ยืนช่องขวา (มองไปทางเน็ต)</label><input id="a0" value="ผู้เล่น A1">
+   <label for="a1">คนที่ยืนช่องซ้าย</label><input id="a1" value="ผู้เล่น A2">
+  </fieldset>
+  <fieldset><legend style="color:var(--b)">● ทีม B</legend>
+   <label for="tB">ชื่อทีม</label><input id="tB" value="ทีม B">
+   <label for="b0">คนที่ยืนช่องขวา (มองไปทางเน็ต)</label><input id="b0" value="ผู้เล่น B1">
+   <label for="b1">คนที่ยืนช่องซ้าย</label><input id="b1" value="ผู้เล่น B2">
+  </fieldset>
+  <fieldset><legend>กติกา</legend>
+   <label for="first">ทีมที่เสิร์ฟก่อน</label>
+   <select id="first"><option value="0">ทีม A</option><option value="1">ทีม B</option></select>
+   <label for="target">เล่นถึงกี่แต้ม (ต้องนำ 2 แต้ม)</label>
+   <select id="target"><option>11</option><option>15</option><option>21</option></select>
+   <label for="swap">เปลี่ยนฝั่งสนามกลางเกม</label>
+   <select id="swap"><option value="auto">เมื่อทีมใดถึงครึ่งทาง (6 / 8 / 11)</option><option value="0">ไม่เปลี่ยนกลางเกม</option></select>
+  </fieldset>
+ </div>
+ <button class="go" id="start">เริ่มเกม 0-0-2</button>
+ <p class="note">ปกติเสี่ยงเหรียญหรือเป่ายิ้งฉุบเพื่อเลือกว่าทีมไหนเสิร์ฟก่อน คนที่ยืนช่องขวาของทีมนั้นคือคนเสิร์ฟลูกแรก</p>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.step h3{font-size:19px;margin-bottom:6px;color:light-dark(var(--court),var(--ball))}
+.step p{margin:0}
+.eg{font-family:Kanit;font-weight:700;font-size:22px}
+</style>
+<section>
+ <h2>กติกาการนับแต้มแบบเข้าใจง่าย</h2>
+ <div class="steps">
+  <div class="step"><h3>ขานแต้ม 3 ตัวเลข</h3><p><span class="eg">4-2-1</span><br>ตัวแรกคือแต้มทีมที่เสิร์ฟ ตัวที่สองคือแต้มทีมที่รับ ตัวที่สามบอกว่าคนเสิร์ฟเป็นคนที่ 1 หรือ 2 ของทีม คนเสิร์ฟต้องขานก่อนเสิร์ฟทุกลูก</p></div>
+  <div class="step"><h3>เริ่มเกมด้วย 0-0-2</h3><p>ทีมที่เสิร์ฟก่อนได้เสิร์ฟแค่คนเดียวในรอบแรก จึงเริ่มเป็น "คนที่ 2" เลย ถ้าทีมนี้แพ้ลูก สิทธิ์เสิร์ฟจะไปที่อีกทีมทันที</p></div>
+  <div class="step"><h3>ได้แต้มเฉพาะตอนเสิร์ฟ</h3><p>ถ้าทีมรับชนะลูก ทีมรับไม่ได้แต้ม แต่ได้ลดสิทธิ์เสิร์ฟของอีกทีม ต้องได้สิทธิ์เสิร์ฟมาก่อนจึงจะทำแต้มได้</p></div>
+  <div class="step"><h3>ชนะลูก = สลับที่กับคู่</h3><p>เมื่อทีมเสิร์ฟได้แต้ม คนเสิร์ฟกับคู่สลับช่องซ้ายขวากัน แล้วคนเดิมเสิร์ฟต่อจากอีกช่อง ทีมรับไม่ต้องสลับที่</p></div>
+  <div class="step"><h3>แพ้ลูก = ส่งต่อให้คู่</h3><p>ถ้าคนที่ 1 แพ้ลูก คู่ของเขาเสิร์ฟต่อเป็นคนที่ 2 จากช่องที่ตัวเองยืนอยู่ ถ้าคนที่ 2 แพ้ลูก เรียกว่า "side out" สิทธิ์เสิร์ฟจะไปที่อีกทีม</p></div>
+  <div class="step"><h3>Side out เริ่มที่ช่องขวา</h3><p>ทีมที่เพิ่งได้สิทธิ์เสิร์ฟ ให้คนที่ยืนช่องขวาในตอนนั้นเสิร์ฟก่อนเป็นคนที่ 1 ต้องเสิร์ฟทแยงไปช่องตรงข้ามเสมอ</p></div>
+  <div class="step"><h3>เช็กตำแหน่งด้วยเลขคู่/คี่</h3><p>ถ้าแต้มของทีมเป็นเลขคู่ (0, 2, 4…) คนที่เริ่มเกมช่องขวาต้องอยู่ช่องขวา ถ้าเป็นเลขคี่ เขาต้องอยู่ช่องซ้าย ใช้ข้อนี้เช็กเวลาลืมว่าใครต้องยืนตรงไหน</p></div>
+  <div class="step"><h3>ชนะเกมและเปลี่ยนฝั่ง</h3><p>ทีมแรกที่ได้ 11 แต้มและนำอย่างน้อย 2 แต้มเป็นผู้ชนะ เกมที่สามที่ตัดสินผลมักเปลี่ยนฝั่งเมื่อทีมใดถึง 6 แต้ม และเปลี่ยนฝั่งทุกครั้งเมื่อเริ่มเกมใหม่</p></div>
+ </div>
+</section>
+
+<style>
+#log{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+#log li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
+#log li b{font-family:Kanit}
+</style>
+<section>
+ <h2>ประวัติแต่ละลูก</h2>
+ <ol id="log"></ol>
+</section>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'];
+const th=n=>n<10?U[n]:(n<20?'สิบ':(n<30?'ยี่สิบ':U[Math.floor(n/10)]+'สิบ'))+(n%10===0?'':n%10===1?'เอ็ด':U[n%10]);
+const COL=['var(--a)','var(--b)'];
+const FIELDS=['tA','a0','a1','tB','b0','b1','first','target','swap'];
+
+let S=null,H=[];
+function readSetup(){const o={};FIELDS.forEach(f=>o[f]=$(f).value);return o}
+function fillSetup(o){if(o)FIELDS.forEach(f=>{if(o[f]!=null)$(f).value=o[f]})}
+function fresh(cfg,ends){
+ const f=+cfg.first;
+ return {cfg,score:[0,0],serving:f,num:2,server:0,right:[0,0],ends:ends||0,swapped:false,over:false,started:false,log:[]};
+}
+const T=t=>S.cfg[t?'tB':'tA']||(t?'ทีม B':'ทีม A');
+const P=(t,i)=>S.cfg[(t?'b':'a')+i]||('ผู้เล่น '+'AB'[t]+(i+1));
+const swapAt=()=>S.cfg.swap==='0'?0:{11:6,15:8,21:11}[S.cfg.target];
+const boxOf=(t,i)=>S.right[t]===i?'R':'L';
+
+function save(){
+ try{localStorage.setItem('pb-doubles',JSON.stringify({S,H:H.slice(-100)}))}catch(e){}
+}
+function push(){H.push(JSON.stringify(S));if(H.length>300)H.shift()}
+
+function rally(winner){
+ if(S.over)return;
+ push();S.started=true;
+ const s=S.serving,r=1-s,sv=S.server;
+ let msg;
+ if(winner===s){
+  S.score[s]++;
+  S.right[s]=1-S.right[s];
+  msg=`<b>${esc(T(s))} ได้ 1 แต้ม</b> · ${esc(P(s,sv))} สลับช่องกับคู่ แล้วเสิร์ฟต่อจากช่อง${boxOf(s,sv)==='R'?'ขวา':'ซ้าย'}`;
+  const tg=+S.cfg.target;
+  if(S.score[s]>=tg&&S.score[s]-S.score[r]>=2){S.over=true;msg+=` · <b>จบเกม ${esc(T(s))} ชนะ</b>`}
+ }else if(S.num===1){
+  S.num=2;S.server=1-sv;
+  msg=`<b>${esc(T(r))} ชนะลูก</b> (ทีมรับไม่ได้แต้ม) · ${esc(P(s,sv))} เสียเสิร์ฟ ส่งต่อให้คู่ ${esc(P(s,S.server))} เสิร์ฟเป็นคนที่ 2`;
+ }else{
+  S.serving=r;S.num=1;S.server=S.right[r];
+  msg=`<b>Side out!</b> ${esc(T(r))} ได้สิทธิ์เสิร์ฟ · คนที่ยืนช่องขวา ${esc(P(r,S.server))} เสิร์ฟเป็นคนที่ 1`;
+ }
+ S.log.unshift({m:msg,c:call()});
+ let popup=null;
+ const at=swapAt();
+ if(!S.over&&at&&!S.swapped&&Math.max(...S.score)>=at){S.swapped=true;S.ends=1-S.ends;popup='swap'}
+ if(S.over)popup='over';
+ render();save();
+ if(popup==='swap')show('เปลี่ยนฝั่งสนาม!',`มีทีมถึง ${at} แต้มแล้ว ทุกคนเดินไปอีกฝั่งสนาม <b>แต่ยังอยู่ช่องเดิมเทียบกับตัวเอง</b> (คนที่อยู่ช่องขวายังอยู่ช่องขวา) ส่วนแต้มและคนเสิร์ฟไม่เปลี่ยน เกมต่อด้วย <b>${call()}</b>`);
+ if(popup==='over')show(`${esc(T(S.serving))} ชนะ!`,`สกอร์สุดท้าย ${S.score[S.serving]} – ${S.score[1-S.serving]}<br>ถ้าเล่นเกมต่อไป ให้สองทีมเปลี่ยนฝั่งสนาม และให้อีกทีมเสิร์ฟก่อน`,`<button class="ok" id="next" style="background:var(--ball);color:#0d1a33">เริ่มเกมต่อไป (สลับฝั่ง)</button>`);
+}
+const call=()=>`${S.score[S.serving]}-${S.score[1-S.serving]}-${S.num}`;
+
+function show(t,b,x){$('mT').innerHTML=t;$('mB').innerHTML=b;$('mX').innerHTML=x||'';$('modal').classList.add('on');const n=$('next');if(n)n.onclick=()=>{nextGame();hide()}}
+function hide(){$('modal').classList.remove('on')}
+
+function nextGame(){
+ const cfg={...S.cfg,first:String(1-(+S.cfg.first))};
+ push();S=fresh(cfg,1-S.ends);
+ fillSetup(cfg);render();save();
+}
+
+function court(){
+ const sv=S.serving,rc=1-sv,svBox=boxOf(sv,S.server);
+ const rcPlayer=svBox==='R'?S.right[rc]:1-S.right[rc];
+ const endOf=t=>t===0?S.ends:1-S.ends;
+ const pos=(t,i)=>{const e=endOf(t),b=boxOf(t,i);const x=e===0?100:500;const y=(e===0)===(b==='R')?240:80;return [x,y]};
+ let g=`<rect width="600" height="320" fill="#163f86"/><rect x="10" y="10" width="580" height="300" fill="#2a63c2" stroke="#fff" stroke-width="3"/>`;
+ g+=`<rect x="205" y="10" width="95" height="300" fill="#3f7de0"/><rect x="300" y="10" width="95" height="300" fill="#3f7de0"/>`;
+ g+=`<line x1="10" y1="160" x2="205" y2="160" stroke="#fff" stroke-width="3"/><line x1="395" y1="160" x2="590" y2="160" stroke="#fff" stroke-width="3"/>`;
+ g+=`<line x1="205" y1="10" x2="205" y2="310" stroke="#fff" stroke-width="3"/><line x1="395" y1="10" x2="395" y2="310" stroke="#fff" stroke-width="3"/>`;
+ g+=`<line x1="300" y1="4" x2="300" y2="316" stroke="#fff" stroke-width="6" stroke-dasharray="2 4"/>`;
+ g+=`<text x="252" y="165" fill="#d6e2ff" font-size="17" text-anchor="middle" font-family="Sarabun">ครัว</text><text x="348" y="165" fill="#d6e2ff" font-size="17" text-anchor="middle" font-family="Sarabun">ครัว</text>`;
+ g+=`<text x="300" y="28" fill="#fff" font-size="12" text-anchor="middle" font-family="Sarabun" transform="rotate(0)">เน็ต</text>`;
+ // box labels relative to each team
+ for(const t of [0,1]){const e=endOf(t);const x=e===0?30:570,anc=e===0?'start':'end';
+  const yR=e===0?296:32,yL=e===0?32:296;
+  g+=`<text x="${x}" y="${yR}" fill="#d6e2ff" font-size="17" text-anchor="${anc}" font-family="Sarabun">ช่องขวาของ ${esc(T(t))}</text>`;
+  g+=`<text x="${x}" y="${yL}" fill="#d6e2ff" font-size="17" text-anchor="${anc}" font-family="Sarabun">ช่องซ้าย</text>`;}
+ const [sx,sy]=pos(sv,S.server),[rx,ry]=pos(rc,rcPlayer);
+ g+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e4ff3a"/></marker></defs>`;
+ const k=0.78;g+=`<line x1="${sx+(rx-sx)*.12}" y1="${sy+(ry-sy)*.12}" x2="${sx+(rx-sx)*k}" y2="${sy+(ry-sy)*k}" stroke="#e4ff3a" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#ar)"/>`;
+ for(const t of [0,1])for(const i of [0,1]){
+  const [x,y]=pos(t,i),isS=t===sv&&i===S.server,isR=t===rc&&i===rcPlayer;
+  g+=`<circle cx="${x}" cy="${y}" r="30" fill="${t?'#4fe0c4':'#ff7a45'}" stroke="${isS?'#e4ff3a':isR?'#fff':'none'}" stroke-width="${isS?6:3}" ${isR?'stroke-dasharray="5 4"':''}/>`;
+  g+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="19" font-family="Kanit" font-weight="700" fill="#0d1a33">${'AB'[t]}${i+1}</text>`;
+  const nm=P(t,i);g+=`<text x="${x}" y="${y+(y<160?50:-38)}" text-anchor="middle" font-size="20" font-family="Sarabun" font-weight="600" fill="#fff">${esc(nm.length>12?nm.slice(0,11)+'…':nm)}</text>`;
+  if(isS)g+=`<circle cx="${x+28}" cy="${y-22}" r="11" fill="#e4ff3a" stroke="#0d1a33" stroke-width="1.5"/><text x="${x+40}" y="${y-38}" text-anchor="middle" font-size="18" font-family="Kanit" fill="#e4ff3a">เสิร์ฟ</text>`;
+  if(isR)g+=`<text x="${x}" y="${y+(y<160?-38:52)}" text-anchor="middle" font-size="18" font-family="Kanit" fill="#fff">รับลูก</text>`;
+ }
+ $('court').innerHTML=g;
+ return {svBox,rcPlayer};
+}
+
+function render(){
+ const s=S.serving,r=1-s,{svBox,rcPlayer}=court();
+ const c=call(),[a,b,n]=[S.score[s],S.score[r],S.num];
+ $('big').textContent=c;
+ $('say').innerHTML=`ขานว่า <b>"${th(a)} ${th(b)} ${th(n)}"</b>`;
+ $('meaning').textContent=`${T(s)} (ทีมเสิร์ฟ) ${a} แต้ม · ${T(r)} (ทีมรับ) ${b} แต้ม · คนเสิร์ฟคนที่ ${n}`+(!S.started?' · เกมเริ่มที่คนที่ 2 เพราะทีมแรกเสิร์ฟได้แค่คนเดียว':'');
+ const startRight=t=>P(t,0),even=S.score[s]%2===0;
+ $('now').innerHTML=S.over?`<div class="k">จบเกม · ${esc(T(s))} ชนะ ${S.score[s]}–${S.score[r]}</div><p>กด "ตั้งค่า" เพื่อเริ่มเกมใหม่ หรือกดย้อนกลับถ้ากดผิด</p>`:
+  `<div class="k">ตอนนี้: ${esc(P(s,S.server))} เสิร์ฟจากช่อง${svBox==='R'?'ขวา':'ซ้าย'} ทแยงไปหา ${esc(P(r,rcPlayer))}</div>
+  <p>${S.log[0]?S.log[0].m:'ขานแต้ม 0-0-2 แล้วเสิร์ฟลูกแรกจากช่องขวา'}</p>
+  <p style="font-size:14px;color:#d6e2ff">เช็กตำแหน่ง: แต้มของ ${esc(T(s))} เป็นเลข${even?'คู่':'คี่'} → ${esc(startRight(s))} (คนที่เริ่มช่องขวา) ต้องอยู่ช่อง${even?'ขวา':'ซ้าย'}</p>`;
+ const lab=t=>t===s?'+1 แต้ม':(S.num===1?'ทีมเสิร์ฟเสียคนที่ 1 → ส่งให้คนที่ 2':'Side out → ได้สิทธิ์เสิร์ฟ');
+ $('btns').innerHTML=[0,1].map(t=>`<button class="win win${'AB'[t]}" data-t="${t}" ${S.over?'disabled':''}>${esc(T(t))} ชนะลูกนี้<small>${lab(t)}</small></button>`).join('');
+ $('undo').disabled=!H.length;
+ $('log').innerHTML=S.log.length?S.log.map((l,i)=>`<li><b>${esc(l.c)}</b> · ${l.m}</li>`).join(''):'<li>ยังไม่มีลูกที่เล่น</li>';
+}
+
+let wl=null;const wake=async()=>{try{if(!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S&&S.started)wake()});
+$('btns').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){wake();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}rally(+b.dataset.t)}});
+$('undo').onclick=()=>{if(!H.length)return;S=JSON.parse(H.pop());render();save()};
+$('restart').onclick=()=>{push();S=fresh(S.cfg,S.swapped?1-S.ends:S.ends);render();save()};
+$('toSetup').onclick=()=>$('setup').scrollIntoView({behavior:'smooth'});
+$('start').onclick=()=>{if(S&&S.started)push();S=fresh(readSetup(),0);render();save();window.scrollTo({top:0,behavior:'smooth'})};
+$('mOk').onclick=hide;
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')hide()});
+document.addEventListener('input',e=>{if(FIELDS.includes(e.target.id)&&S&&!S.started){S.cfg=readSetup();S=fresh(S.cfg,S.ends);render();save()}});
+
+function boot(d){
+ let saved=d&&d.S?d:null;
+ if(!saved){try{saved=JSON.parse(localStorage.getItem('pb-doubles')||'null')}catch(e){}}
+ if(saved&&saved.S){S=saved.S;H=saved.H||[];fillSetup(S.cfg)}else S=fresh(readSetup(),0);
+ render();
+}
+window.claude?.hot?.snapshot?.(()=>({S,H:H.slice(-100)}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
