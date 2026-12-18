@@ -53,7 +53,7 @@ svg#court{display:block;width:100%;height:auto;margin-top:14px;border-radius:10p
    <div class="say" id="say"></div>
    <div class="meaning" id="meaning"></div>
   </div>
-  <svg id="court" viewBox="0 0 600 320" role="img" aria-label="ผังสนามและตำแหน่งผู้เล่น"></svg>
+  <svg id="court" viewBox="0 0 600 410" role="img" aria-label="ผังสนามและตำแหน่งผู้เล่น"></svg>
   <div class="now" id="now"></div>
   <div class="btns" id="btns"></div>
   <div class="tools">
@@ -211,29 +211,33 @@ function court(){
  const sv=S.serving,rc=1-sv,svBox=boxOf(sv,S.server);
  const rcPlayer=svBox==='R'?S.right[rc]:1-S.right[rc];
  const endOf=t=>t===0?S.ends:1-S.ends;
- const pos=(t,i)=>{const e=endOf(t),b=boxOf(t,i);const x=e===0?100:500;const y=(e===0)===(b==='R')?240:80;return [x,y]};
- let g=`<rect width="600" height="320" fill="#163f86"/><rect x="10" y="10" width="580" height="300" fill="#2a63c2" stroke="#fff" stroke-width="3"/>`;
- g+=`<rect x="205" y="10" width="95" height="300" fill="#3f7de0"/><rect x="300" y="10" width="95" height="300" fill="#3f7de0"/>`;
- g+=`<line x1="10" y1="160" x2="205" y2="160" stroke="#fff" stroke-width="3"/><line x1="395" y1="160" x2="590" y2="160" stroke="#fff" stroke-width="3"/>`;
- g+=`<line x1="205" y1="10" x2="205" y2="310" stroke="#fff" stroke-width="3"/><line x1="395" y1="10" x2="395" y2="310" stroke="#fff" stroke-width="3"/>`;
- g+=`<line x1="300" y1="4" x2="300" y2="316" stroke="#fff" stroke-width="6" stroke-dasharray="2 4"/>`;
- g+=`<text x="252" y="165" fill="#d6e2ff" font-size="17" text-anchor="middle" font-family="Sarabun">ครัว</text><text x="348" y="165" fill="#d6e2ff" font-size="17" text-anchor="middle" font-family="Sarabun">ครัว</text>`;
- g+=`<text x="300" y="28" fill="#fff" font-size="12" text-anchor="middle" font-family="Sarabun" transform="rotate(0)">เน็ต</text>`;
- // box labels relative to each team
- for(const t of [0,1]){const e=endOf(t);const x=e===0?30:570,anc=e===0?'start':'end';
-  const yR=e===0?296:32,yL=e===0?32:296;
-  g+=`<text x="${x}" y="${yR}" fill="#d6e2ff" font-size="17" text-anchor="${anc}" font-family="Sarabun">ช่องขวาของ ${esc(T(t))}</text>`;
-  g+=`<text x="${x}" y="${yL}" fill="#d6e2ff" font-size="17" text-anchor="${anc}" font-family="Sarabun">ช่องซ้าย</text>`;}
+ const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+ const CX=[112,488],CY=[145,295];
+ const pos=(t,i)=>{const e=endOf(t),b=boxOf(t,i);return [CX[e],(e===0)===(b==='R')?CY[1]:CY[0]]};
+ const W='#fff',MUTE='#d6e2ff';
+ let g=`<rect width="600" height="410" fill="#163f86"/><rect x="15" y="70" width="570" height="300" fill="#2a63c2" stroke="${W}" stroke-width="3"/>`;
+ g+=`<rect x="210" y="70" width="90" height="300" fill="#3f7de0"/><rect x="300" y="70" width="90" height="300" fill="#3f7de0"/>`;
+ g+=`<line x1="15" y1="220" x2="210" y2="220" stroke="${W}" stroke-width="3"/><line x1="390" y1="220" x2="585" y2="220" stroke="${W}" stroke-width="3"/>`;
+ g+=`<line x1="210" y1="70" x2="210" y2="370" stroke="${W}" stroke-width="3"/><line x1="390" y1="70" x2="390" y2="370" stroke="${W}" stroke-width="3"/>`;
+ g+=`<line x1="300" y1="64" x2="300" y2="376" stroke="${W}" stroke-width="5" stroke-dasharray="2 4"/>`;
+ // zone labels (English), kept in clear space: kitchens at the top, net above the court, left/right outside the court
+ for(const x of [255,345])g+=`<text x="${x}" y="102" fill="${MUTE}" font-size="15" font-weight="700" letter-spacing="1" text-anchor="middle" font-family="Kanit">KITCHEN</text><text x="${x}" y="120" fill="${MUTE}" font-size="12" text-anchor="middle" font-family="Sarabun">no volley</text>`;
+ g+=`<text x="300" y="57" fill="${W}" font-size="15" font-weight="700" letter-spacing="2" text-anchor="middle" font-family="Kanit">NET</text>`;
+ const side=[['LEFT','RIGHT'],['RIGHT','LEFT']];
+ for(const e of [0,1]){g+=`<text x="${CX[e]}" y="57" fill="${MUTE}" font-size="15" font-weight="700" letter-spacing="2" text-anchor="middle" font-family="Kanit">${side[e][0]}</text><text x="${CX[e]}" y="395" fill="${MUTE}" font-size="15" font-weight="700" letter-spacing="2" text-anchor="middle" font-family="Kanit">${side[e][1]}</text>`}
+ // team names above each half
+ for(const t of [0,1])g+=`<text x="${CX[endOf(t)]}" y="27" fill="${t?'#4fe0c4':'#ff7a45'}" font-size="21" font-weight="700" text-anchor="middle" font-family="Kanit">● ${esc(cut(T(t),11))}</text>`;
  const [sx,sy]=pos(sv,S.server),[rx,ry]=pos(rc,rcPlayer);
+ const dx=rx-sx,dy=ry-sy,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
  g+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e4ff3a"/></marker></defs>`;
- const k=0.78;g+=`<line x1="${sx+(rx-sx)*.12}" y1="${sy+(ry-sy)*.12}" x2="${sx+(rx-sx)*k}" y2="${sy+(ry-sy)*k}" stroke="#e4ff3a" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#ar)"/>`;
+ g+=`<line x1="${sx+ux*38}" y1="${sy+uy*38}" x2="${rx-ux*42}" y2="${ry-uy*42}" stroke="#e4ff3a" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#ar)"/>`;
  for(const t of [0,1])for(const i of [0,1]){
   const [x,y]=pos(t,i),isS=t===sv&&i===S.server,isR=t===rc&&i===rcPlayer;
-  g+=`<circle cx="${x}" cy="${y}" r="30" fill="${t?'#4fe0c4':'#ff7a45'}" stroke="${isS?'#e4ff3a':isR?'#fff':'none'}" stroke-width="${isS?6:3}" ${isR?'stroke-dasharray="5 4"':''}/>`;
-  g+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="19" font-family="Kanit" font-weight="700" fill="#0d1a33">${'AB'[t]}${i+1}</text>`;
-  const nm=P(t,i);g+=`<text x="${x}" y="${y+(y<160?50:-38)}" text-anchor="middle" font-size="20" font-family="Sarabun" font-weight="600" fill="#fff">${esc(nm.length>12?nm.slice(0,11)+'…':nm)}</text>`;
-  if(isS)g+=`<circle cx="${x+28}" cy="${y-22}" r="11" fill="#e4ff3a" stroke="#0d1a33" stroke-width="1.5"/><text x="${x+40}" y="${y-38}" text-anchor="middle" font-size="18" font-family="Kanit" fill="#e4ff3a">เสิร์ฟ</text>`;
-  if(isR)g+=`<text x="${x}" y="${y+(y<160?-38:52)}" text-anchor="middle" font-size="18" font-family="Kanit" fill="#fff">รับลูก</text>`;
+  g+=`<circle cx="${x}" cy="${y}" r="28" fill="${t?'#4fe0c4':'#ff7a45'}" stroke="${isS?'#e4ff3a':isR?W:'none'}" stroke-width="${isS?6:3}" ${isR?'stroke-dasharray="5 4"':''}/>`;
+  g+=`<text x="${x}" y="${y+7}" text-anchor="middle" font-size="20" font-family="Kanit" font-weight="700" fill="#0d1a33">${'AB'[t]}${i+1}</text>`;
+  g+=`<text x="${x}" y="${y+58}" text-anchor="middle" font-size="21" font-family="Sarabun" font-weight="600" fill="${W}">${esc(cut(P(t,i),11))}</text>`;
+  if(isS||isR)g+=`<rect x="${x-40}" y="${y-60}" width="80" height="26" rx="13" fill="${isS?'#e4ff3a':W}"/><text x="${x}" y="${y-41}" text-anchor="middle" font-size="16" font-family="Kanit" font-weight="500" fill="#0d1a33">${isS?'เสิร์ฟ':'รับลูก'}</text>`;
+  if(isS)g+=`<circle cx="${x+27}" cy="${y+22}" r="9" fill="#e4ff3a" stroke="#0d1a33" stroke-width="1.5"/>`;
  }
  $('court').innerHTML=g;
  return {svBox,rcPlayer};
